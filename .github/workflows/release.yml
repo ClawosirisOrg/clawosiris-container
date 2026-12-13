@@ -42,7 +42,7 @@ env:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, clawosiris-container, hetzner]
     steps:
       - name: Checkout orchestration repo
         uses: actions/checkout@v4
