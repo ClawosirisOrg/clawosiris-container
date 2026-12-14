@@ -83,7 +83,7 @@ Both workflows run `scripts/prepare-dockerfile.sh` after checking out OpenClaw. 
 
 ## Signal daemon
 
-The amd64 image installs the checksum-verified upstream native `signal-cli` at `/usr/local/bin/signal-cli` and smoke-tests it as `node`. Upstream does not publish an arm64 native archive, so the arm64 image can include the Signal plugin but does not bundle its daemon.
+The amd64 image installs the checksum-verified upstream native `signal-cli` at `/usr/local/bin/signal-cli` and smoke-tests it as `node`. The upstream binary requires an x86-64-v3 CPU. Upstream does not publish an arm64 native archive, so the arm64 image can include the Signal plugin but does not bundle its daemon.
 
 For an existing managed Signal account, set `channels.signal.transport.cliPath` to `/usr/local/bin/signal-cli` if it points to an old install. Keep the Signal account state on its existing persistent volume; it is not included in the image.
 
