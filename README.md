@@ -81,6 +81,12 @@ Google OAuth client credentials, access tokens, refresh tokens, and account conf
 
 Both workflows run `scripts/prepare-dockerfile.sh` after checking out OpenClaw. The script appends the tracked `docker/homebrew.Dockerfile` layer to the selected upstream Dockerfile and writes `openclaw/Dockerfile.clawosiris`, which is the file passed to Buildx.
 
+## Signal daemon
+
+The amd64 image installs the checksum-verified upstream native `signal-cli` at `/usr/local/bin/signal-cli` and smoke-tests it as `node`. The upstream binary requires an x86-64-v3 CPU. Upstream does not publish an arm64 native archive, so the arm64 image can include the Signal plugin but does not bundle its daemon.
+
+For an existing managed Signal account, set `channels.signal.transport.cliPath` to `/usr/local/bin/signal-cli` if it points to an old install. Keep the Signal account state on its existing persistent volume; it is not included in the image.
+
 ## Codex CLI
 
 The selected OpenClaw Codex extension already includes its lockfile-pinned `@openai/codex` package. The runtime overlay uses the app-root pnpm binary directory at `/app/node_modules/.bin` first, with `/app/extensions/codex/node_modules/.bin` as a compatibility fallback for upstream layouts that keep the CLI extension-local; it does not install or pin a second Codex copy. User-global apps installed in `/home/node/.npm-global/bin` appear earlier on `PATH`, so a user-global Codex installation overrides that bundled fallback. Otherwise, the CLI version follows the Codex extension and OpenClaw lockfile whenever the image is rebuilt. The image build fails with a diagnostic if neither bundled executable is present.
