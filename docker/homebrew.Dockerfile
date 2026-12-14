@@ -70,6 +70,24 @@ RUN set -eu; \
     install -m 0755 "$gog_tmpdir/gog" /usr/local/bin/gog; \
     rm -rf "$gog_archive" "$gog_tmpdir"
 
+# AsamK publishes the Linux native daemon only for x86-64. Keep arm64
+# builds available without the daemon until an arm64 runtime is supported.
+RUN set -eu; \
+    if [ "$TARGETARCH" = amd64 ]; then \
+      signal_cli_version=0.14.11; \
+      signal_cli_sha256=ec27e647a24fc308fa538bdedc5e47bb3029d4736993f3a067e5ffa3b834310a; \
+      signal_cli_tmpdir="$(mktemp -d)"; \
+      trap 'rm -rf "$signal_cli_tmpdir"' EXIT; \
+      signal_cli_archive="$signal_cli_tmpdir/signal-cli.tar.gz"; \
+      curl -fsSL \
+        "https://github.com/AsamK/signal-cli/releases/download/v${signal_cli_version}/signal-cli-${signal_cli_version}-Linux-native.tar.gz" \
+        -o "$signal_cli_archive"; \
+      printf '%s  %s\n' "$signal_cli_sha256" "$signal_cli_archive" | sha256sum -c -; \
+      tar -xzf "$signal_cli_archive" -C "$signal_cli_tmpdir" \
+        --no-same-owner --no-same-permissions signal-cli; \
+      install -m 0755 "$signal_cli_tmpdir/signal-cli" /usr/local/bin/signal-cli; \
+    fi
+
 # Unified Matrix chunks resolve bare SDK imports from /app/node_modules, while
 # selected-plugin packaging can keep them below extension-specific trees.
 RUN set -eu; \
@@ -185,3 +203,9 @@ RUN set -eu; \
     esac; \
     printf 'Bundled Codex executable: %s\n' "$codex_path" && \
     codex --version
+
+RUN set -eu; \
+    if [ "$TARGETARCH" = amd64 ]; then \
+      test "$(command -v signal-cli)" = /usr/local/bin/signal-cli; \
+      signal-cli --version; \
+    fi
