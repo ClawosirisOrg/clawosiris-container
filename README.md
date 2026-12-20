@@ -30,6 +30,8 @@ Debian Bookworm's ImageMagick 6 provides `convert`-style tools, but it is not a 
 
 The following tools are intentionally not treated as native-equivalent in Bookworm: Go (Bookworm 1.19 is materially older than the current toolchain), `yt-dlp` (the Bookworm package is from 2023), `summarize`, `gifgrep`, `tectonic`, `uv`, Deno, and `signal-cli`. Himalaya and gog are installed separately from their upstream releases.
 
+The main OpenClaw image installs the `github/gh-stack` GitHub CLI extension pinned to v0.3.0 as the runtime `node` user. The workflows expose their automatic `GITHUB_TOKEN` only to that installation step through the BuildKit secret ID `github_token`; the Dockerfile consumes the temporary secret file without storing the token in an image environment variable or layer. A separate build step verifies `gh stack` without the build token. Local main-image builds must likewise set `GH_TOKEN` and pass `--secret id=github_token,env=GH_TOKEN` to BuildKit; this CLI option maps the local environment variable into that temporary secret file. Runtime GitHub authentication is required for GitHub-backed gh-stack operations and remains runtime-only. This does not affect the separate sandbox images.
+
 ## Sandbox images
 
 Independent of the OpenClaw application image, docker/sandbox.Dockerfile builds:
