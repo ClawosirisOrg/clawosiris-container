@@ -159,6 +159,13 @@ RUN set -eu; \
     fi
 
 USER node
+RUN --mount=type=secret,id=github_token,mode=0444 \
+    set -eu; \
+    GH_TOKEN="$(cat /run/secrets/github_token)" gh extension install github/gh-stack --pin v0.3.0
+
+RUN set -eu; \
+    gh stack --help >/dev/null
+
 RUN set -eu; \
     if [ -d /app/dist/extensions/matrix ]; then \
       cd /app; \
