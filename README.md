@@ -16,7 +16,7 @@ Published images target:
 
 ## Default build arguments
 
-- `OPENCLAW_INSTALL_BROWSER=true`
+- `OPENCLAW_INSTALL_BROWSER=1`
 - `OPENCLAW_DOCKER_APT_PACKAGES="android-tools-adb build-essential ffmpeg fontconfig gh ghostscript imagemagick jq pandoc pipx podman ripgrep rsync ssh sudo tesseract-ocr texlive-latex-base time tmux usbutils weasyprint xsltproc"`
 - `OPENCLAW_EXTENSIONS="acpx,active-memory,arcee,brave,browser,codex,document-extract,file-transfer,llama-cpp,matrix,memory-core,signal,whatsapp"`
 
@@ -29,6 +29,8 @@ The default Debian packages provide native coverage for:
 Debian Bookworm's ImageMagick 6 provides `convert`-style tools, but it is not a drop-in replacement for Homebrew ImageMagick 7's `magick` command. Likewise, `texlive-latex-base` provides basic LaTeX capability rather than parity with the full 4.8 GB Homebrew TeX Live installation.
 
 The following tools are intentionally not treated as native-equivalent in Bookworm: Go (Bookworm 1.19 is materially older than the current toolchain), `yt-dlp` (the Bookworm package is from 2023), `summarize`, `gifgrep`, `tectonic`, `uv`, Deno, and `signal-cli`. Himalaya and gog are installed separately from their upstream releases.
+
+The main OpenClaw image installs the `github/gh-stack` GitHub CLI extension pinned to v0.3.0 as the runtime `node` user. The workflows expose their automatic `GITHUB_TOKEN` only to that installation step through the BuildKit secret ID `github_token`; the Dockerfile consumes the temporary secret file without storing the token in an image environment variable or layer. A separate build step verifies `gh stack` without the build token. Local main-image builds must likewise set `GH_TOKEN` and pass `--secret id=github_token,env=GH_TOKEN` to BuildKit; this CLI option maps the local environment variable into that temporary secret file. Runtime GitHub authentication is required for GitHub-backed gh-stack operations and remains runtime-only. This does not affect the separate sandbox images.
 
 ## Sandbox images
 
@@ -80,6 +82,12 @@ OpenClaw's bundled gog skill remains at `/app/skills/gog/SKILL.md`; this reposit
 Google OAuth client credentials, access tokens, refresh tokens, and account configuration are runtime-only state. They are not included in the image, and the container build performs no login or OAuth flow.
 
 Both workflows run `scripts/prepare-dockerfile.sh` after checking out OpenClaw. The script appends the tracked `docker/homebrew.Dockerfile` layer to the selected upstream Dockerfile and writes `openclaw/Dockerfile.clawosiris`, which is the file passed to Buildx.
+
+## Signal daemon
+
+The amd64 image installs the checksum-verified upstream native `signal-cli` at `/usr/local/bin/signal-cli` and smoke-tests it as `node`. The upstream binary requires an x86-64-v3 CPU. Upstream does not publish an arm64 native archive, so the arm64 image can include the Signal plugin but does not bundle its daemon.
+
+For an existing managed Signal account, set `channels.signal.transport.cliPath` to `/usr/local/bin/signal-cli` if it points to an old install. Keep the Signal account state on its existing persistent volume; it is not included in the image.
 
 ## Codex CLI
 
